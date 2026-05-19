@@ -1,28 +1,108 @@
-# ngx-translate example with [locize](https://locize.com) integration
+# ngx-translate + [Locize](https://www.locize.com/?from=ngx-translate-example) example
 
-Uses [ngx-translate](http://www.ngx-translate.com/).
+A minimal Angular 21 sample showing how to load translations from
+[Locize](https://www.locize.com/?from=ngx-translate-example) into
+[ngx-translate](https://ngx-translate.org/) and push missing keys back to
+Locize from dev — analogous to i18next's `saveMissing`.
 
-The most important part regarding [locize](https://locize.com) is [here](https://github.com/locize/ngx-translate-example/blob/main/src/app/app.module.ts).
+Stack: Angular 21 · @ngx-translate/core 17 · @ngx-translate/http-loader 17 ·
+[locizer](https://github.com/locize/locizer) 6 · TypeScript 5.9 · standalone
+components, signals, control-flow templates.
 
-This example is also using [locizer](https://github.com/locize/locizer) to optionally send the missing keys to [locize](https://locize.com), so they can directly be translated... analogous to [this example](https://dev.to/adrai/unleash-the-full-power-of-angular-i18next-4b7o#save-missing).
+## Getting started
 
+1. Create a free account and a project at
+   <https://www.locize.com/?from=ngx-translate-example>, then grab your
+   project id and an API key from the project's API page.
+2. Either drop the values into
+   [`src/app/locize.config.ts`](src/app/locize.config.ts), or keep the
+   shipped demo-project credentials to try it out first (those are
+   intentionally public — every visitor hits the same demo).
+3. `npm install && npm start`, then open <http://localhost:4200>.
 
-## Development server
+## What's in this example
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+### Loading translations — `provideTranslateHttpLoader`
 
-## Code scaffolding
+The Locize CDN serves translations at
+`https://api.locize.app/{projectId}/{version}/{lang}/{namespace}`.
+ngx-translate's `provideTranslateHttpLoader` builds that URL by
+concatenating `prefix + lang + suffix`. The example splits those into
+constants in [`src/app/locize.config.ts`](src/app/locize.config.ts) and
+wires them in [`src/app/app.config.ts`](src/app/app.config.ts):
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```ts
+provideTranslateService({
+  loader: provideTranslateHttpLoader({
+    prefix: locizeUrlPrefix,  // https://api.locize.app/<id>/latest/
+    suffix: locizeUrlSuffix,  // /translation
+  }),
+  missingTranslationHandler: provideMissingTranslationHandler(
+    LocizeMissingTranslationHandler,
+  ),
+  fallbackLang: 'en',
+  lang: 'en',
+})
+```
 
-## Build
+### Pushing missing keys back — `MissingTranslationHandler` + `locizer`
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `-prod` flag for a production build.
+[`src/app/locize-missing-translation-handler.ts`](src/app/locize-missing-translation-handler.ts)
+calls `locizer.add(namespace, key, value)` whenever ngx-translate hits a
+key that's not in the loaded JSON. `locizer` is initialised once at module
+load with the apiKey **only in dev** — production builds never carry the
+write-enabled credential.
 
-## Running unit tests
+```ts
+locizer.init({
+  projectId: locizeConfig.projectId,
+  apiKey: isDevMode() ? locizeConfig.apiKey : undefined,
+  version: locizeConfig.version,
+  cdnType: locizeConfig.cdnType,
+})
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+@Injectable()
+export class LocizeMissingTranslationHandler implements MissingTranslationHandler {
+  handle(params: MissingTranslationHandlerParams): string {
+    locizer.add(locizeConfig.namespace, params.key, params.key)
+    return params.key
+  }
+}
+```
 
-## Further help
+The end-to-end flow mirrors the pattern documented for i18next-based
+projects — see
+[*Unleash the full power of Angular i18next*](https://dev.to/adrai/unleash-the-full-power-of-angular-i18next-4b7o#save-missing)
+for the same approach in the i18next ecosystem.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI README](https://github.com/angular/angular-cli/blob/master/README.md).
+## Production safety
+
+- Keep `locizeConfig.apiKey` out of production bundles. The handler in
+  this example guards on `isDevMode()`; if you read credentials from env
+  vars or a build-time replacement file, mirror that pattern.
+- ngx-translate caches loaded namespaces per language, so the Locize CDN
+  is hit at most once per language per session. The CDN itself is
+  edge-cached.
+- For SSR / pre-rendered builds where translations should be baked into
+  the build artifact instead of fetched at runtime, see
+  [`locize-cli`](https://github.com/locize/locize-cli) and the
+  [`locize-download`](https://github.com/i18next/i18next-cli#locize-integration)
+  command in `i18next-cli`.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Dev server at <http://localhost:4200> with HMR |
+| `npm run build` | Production build into `dist/` |
+| `npm run watch` | Development build, rebuilt on source changes |
+
+## Further reading
+
+- [Locize platform docs](https://www.locize.com/docs?from=ngx-translate-example)
+- [ngx-translate documentation](https://ngx-translate.org/)
+- [`locizer` client](https://github.com/locize/locizer)
+- [`i18next-locize-backend`](https://github.com/locize/i18next-locize-backend) — same backend, i18next-flavored
+- Angular + i18next alternative:
+  [angular-i18next](https://github.com/Romanchuk/angular-i18next),
+  [Locize Angular tutorial](https://www.locize.com/blog/angular-i18next?from=ngx-translate-example)
