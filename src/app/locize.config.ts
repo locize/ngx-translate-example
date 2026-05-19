@@ -17,16 +17,29 @@ export const locizeConfig = {
   version: 'latest',
   // Translation namespace. Matches the file name in your Locize project.
   namespace: 'translation',
-  // CDN endpoint. 'pro' → api.locize.app, 'standard' → api.lite.locize.app.
+  // CDN endpoint your Locize project lives on:
+  //   'standard' → https://api.lite.locize.app — BunnyCDN, free for
+  //                generous monthly volumes, 1-hour cache, public-only.
+  //                Default for newly created Locize projects.
+  //   'pro'      → https://api.locize.app — CloudFront, paid, supports
+  //                private downloads, custom caching, namespace backups.
+  // The shipped demo project is on the Pro CDN.
+  // See https://www.locize.com/docs/integration/cdn-types-standard-vs-pro
   cdnType: 'pro' as const,
 } as const
+
+/** Locize CDN host derived from `cdnType`. */
+export const locizeHost =
+  locizeConfig.cdnType === 'pro'
+    ? 'https://api.locize.app'
+    : 'https://api.lite.locize.app'
 
 /**
  * Translation URL prefix that ngx-translate's HTTP loader will use to
  * fetch each language. Resulting URL is:
  *   `${locizeUrlPrefix}${language}${locizeUrlSuffix}`
  */
-export const locizeUrlPrefix = `https://api.locize.app/${locizeConfig.projectId}/${locizeConfig.version}/`
+export const locizeUrlPrefix = `${locizeHost}/${locizeConfig.projectId}/${locizeConfig.version}/`
 
 /** Translation URL suffix (the namespace path). */
 export const locizeUrlSuffix = `/${locizeConfig.namespace}`

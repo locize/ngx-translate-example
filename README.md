@@ -24,12 +24,23 @@ components, signals, control-flow templates.
 
 ### Loading translations — `provideTranslateHttpLoader`
 
-The Locize CDN serves translations at
-`https://api.locize.app/{projectId}/{version}/{lang}/{namespace}`.
-ngx-translate's `provideTranslateHttpLoader` builds that URL by
-concatenating `prefix + lang + suffix`. The example splits those into
-constants in [`src/app/locize.config.ts`](src/app/locize.config.ts) and
-wires them in [`src/app/app.config.ts`](src/app/app.config.ts):
+Locize ships two CDN infrastructures (full comparison at
+[CDN types: Standard vs. Pro](https://www.locize.com/docs/integration/cdn-types-standard-vs-pro?from=ngx-translate-example)):
+
+- **Standard CDN** at `https://api.lite.locize.app` — BunnyCDN-backed,
+  free for generous monthly volumes, 1-hour fixed cache, public-only.
+  Default for new Locize projects.
+- **Pro CDN** at `https://api.locize.app` — CloudFront-backed, paid,
+  supports private downloads, custom caching, namespace backups.
+
+Both serve the same URL shape:
+`https://{host}/{projectId}/{version}/{lang}/{namespace}`. The example
+picks the host from `cdnType` in
+[`src/app/locize.config.ts`](src/app/locize.config.ts) (the shipped demo
+project lives on the Pro CDN). ngx-translate's
+`provideTranslateHttpLoader` builds the per-language URL by
+concatenating `prefix + lang + suffix`, wired in
+[`src/app/app.config.ts`](src/app/app.config.ts):
 
 ```ts
 provideTranslateService({
