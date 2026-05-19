@@ -6,15 +6,6 @@ import {
 import locizer from 'locizer'
 import { locizeConfig } from './locize.config'
 
-// Initialise locizer once. The apiKey is only attached in dev so that
-// production builds never ship a write-enabled credential.
-locizer.init({
-  projectId: locizeConfig.projectId,
-  apiKey: isDevMode() ? locizeConfig.apiKey : undefined,
-  version: locizeConfig.version,
-  cdnType: locizeConfig.cdnType,
-})
-
 /**
  * MissingTranslationHandler that pushes missing keys back to Locize so
  * translators can fill them in. Behaves the same way as i18next's
@@ -26,6 +17,18 @@ locizer.init({
  */
 @Injectable()
 export class LocizeMissingTranslationHandler implements MissingTranslationHandler {
+  constructor() {
+    // Init once after Angular bootstrap so isDevMode() is reliable.
+    // The apiKey is only attached in dev so production builds never
+    // ship a write-enabled credential.
+    locizer.init({
+      projectId: locizeConfig.projectId,
+      apiKey: isDevMode() ? locizeConfig.apiKey : undefined,
+      version: locizeConfig.version,
+      cdnType: locizeConfig.cdnType,
+    })
+  }
+
   handle(params: MissingTranslationHandlerParams): string {
     locizer.add(locizeConfig.namespace, params.key, params.key)
     return params.key
