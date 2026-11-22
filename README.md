@@ -97,7 +97,7 @@ for the same approach in the i18next ecosystem.
 - For SSR / pre-rendered builds where translations should be baked into
   the build artifact instead of fetched at runtime, see
   [`locize-cli`](https://github.com/locize/locize-cli) and the
-  [`locize-download`](https://github.com/i18next/i18next-cli#locize-integration)
+  [`locize-download`](https://www.i18next.com/cli/commands/locize)
   command in `i18next-cli`.
 
 ## Scripts
