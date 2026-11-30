@@ -14,10 +14,12 @@ components, signals, control-flow templates.
 1. Create a free account and a project at
    <https://www.locize.com/?from=ngx-translate-example>, then grab your
    project id and an API key from the project's API page.
-2. Either drop the values into
+2. Either put your project id into
    [`src/app/locize.config.ts`](src/app/locize.config.ts), or keep the
-   shipped demo-project credentials to try it out first (those are
-   intentionally public — every visitor hits the same demo).
+   shipped demo project id to try it out first (every visitor hits the
+   same public demo). No API key is shipped: for `saveMissing`, fill in
+   `apiKey` for a local dev run, and empty it again before you build for
+   production or commit (Angular bundles whatever stands in that file).
 3. `npm install && npm start`, then open <http://localhost:4200>.
 
 ## What's in this example
@@ -61,8 +63,9 @@ provideTranslateService({
 [`src/app/locize-missing-translation-handler.ts`](src/app/locize-missing-translation-handler.ts)
 calls `locizer.add(namespace, key, value)` whenever ngx-translate hits a
 key that's not in the loaded JSON. `locizer` is initialised once at module
-load with the apiKey **only in dev** — production builds never carry the
-write-enabled credential.
+load and sends the apiKey **only in dev**. The key string itself is bundled
+wherever it stands in `locize.config.ts`, also in a production build, so it
+stays empty in this repository.
 
 ```ts
 locizer.init({
@@ -89,8 +92,9 @@ for the same approach in the i18next ecosystem.
 ## Production safety
 
 - Keep `locizeConfig.apiKey` out of production bundles. The handler in
-  this example guards on `isDevMode()`; if you read credentials from env
-  vars or a build-time replacement file, mirror that pattern.
+  this example sends it only when `isDevMode()`, but the string is bundled
+  wherever it stands: leave it empty for production builds, or swap in a
+  development-only file through `fileReplacements` in `angular.json`.
 - ngx-translate caches loaded namespaces per language, so the Locize CDN
   is hit at most once per language per session. The CDN itself is
   edge-cached.
