@@ -120,4 +120,4 @@ for the same approach in the i18next ecosystem.
 - [`i18next-locize-backend`](https://github.com/locize/i18next-locize-backend) — same backend, i18next-flavored
 - Angular + i18next alternative:
   [angular-i18next](https://github.com/Romanchuk/angular-i18next),
-  [Locize Angular tutorial](https://www.locize.com/blog/angular-i18next?from=ngx-translate-example)
+  [Locize with i18next](https://www.locize.com/docs/integration/i18next?from=ngx-translate-example)
